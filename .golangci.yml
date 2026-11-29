@@ -1,0 +1,29 @@
+version: "2"
+
+run:
+  go: "1.27.1"
+
+  timeout: 5m
+
+linters:
+  enable:
+    - asasalint          
+    - errcheck
+    - govet
+    - ineffassign
+    - unused
+    - bodyclose
+    - nilerr
+    - gosec
+    - errorlint
+    - revive
+    - lll
+  settings:
+    lll:
+      line-length: 120
+      tab-width: 1
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

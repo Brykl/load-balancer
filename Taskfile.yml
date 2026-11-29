@@ -1,0 +1,15 @@
+version: '3'
+
+tasks:
+  lint:
+    desc: Run linters for codebase
+    cmds:
+      - golangci-lint run
+  fmt:
+    desc: Format all codebase
+    cmds:
+      - golangci-lint fmt
+  tidy:
+    desc: Update dependencies
+    cmds:
+      - go mod tidy

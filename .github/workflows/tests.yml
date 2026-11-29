@@ -1,0 +1,27 @@
+name: Unit and Integration Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+  
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: ./.github/actions/setup-go
+      
+      - name: Testing
+        run: go test ./... -race
+

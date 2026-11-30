@@ -46,6 +46,8 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	handler := transport.NewRouter(log)
+
 	srv := transport.NewServer(transport.Config{
 		Host: cfg.Transport.Host,
 		Port: cfg.Transport.Port,
@@ -55,7 +57,7 @@ func run(cfg *config.Config, log *slog.Logger) error {
 			WriteTimeout:      cfg.Transport.Timeouts.Write,
 			ReadTimeout:       cfg.Transport.Timeouts.Read,
 		},
-	})
+	}, handler)
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Run() }()

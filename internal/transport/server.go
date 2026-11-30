@@ -30,10 +30,11 @@ type HTTPParams struct {
 }
 
 // NewServer create new instance of http server
-func NewServer(params Config) *Server {
+func NewServer(params Config, handler http.Handler) *Server {
 	return &Server{
 		httpServer: &http.Server{
 			Addr:              fmt.Sprintf("%s:%d", params.Host, params.Port),
+			Handler: handler,
 			ReadHeaderTimeout: params.HTTPParams.ReadHeaderTimeout,
 			ReadTimeout:       params.HTTPParams.ReadTimeout,
 			WriteTimeout:      params.HTTPParams.WriteTimeout,

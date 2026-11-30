@@ -25,7 +25,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	log := logger.NewLogger()
+	log, err := logger.NewLogger(logger.Config{
+		Format: cfg.Logger.Format,
+		Mode: cfg.Logger.Mode,
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "logger init: %v\n", err)
+		os.Exit(1)
+	}
 
 	log.Info("server starting", "host", cfg.Transport.Host, "port", cfg.Transport.Port)
 	if err := run(cfg, log); err != nil {

@@ -34,7 +34,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	log.Info("server starting", "host", cfg.Transport.Host, "port", cfg.Transport.Port)
+	log.Info("server starting", "url:", fmt.Sprintf("http://%s:%d", cfg.Transport.Host, cfg.Transport.Port),)
 	if err := run(cfg, log); err != nil {
 		log.Error("application stopped with error", "err", err)
 		os.Exit(1)

@@ -13,3 +13,7 @@ tasks:
     desc: Update dependencies
     cmds:
       - go mod tidy
+  run:
+    desc: Run load-balancer
+    cmds:
+      - go run ./cmd/load-balancer/main.go

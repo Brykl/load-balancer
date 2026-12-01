@@ -34,7 +34,7 @@ func NewServer(params Config, handler http.Handler) *Server {
 	return &Server{
 		httpServer: &http.Server{
 			Addr:              fmt.Sprintf("%s:%d", params.Host, params.Port),
-			Handler: handler,
+			Handler:           handler,
 			ReadHeaderTimeout: params.HTTPParams.ReadHeaderTimeout,
 			ReadTimeout:       params.HTTPParams.ReadTimeout,
 			WriteTimeout:      params.HTTPParams.WriteTimeout,

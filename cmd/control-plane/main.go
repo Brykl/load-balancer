@@ -27,14 +27,14 @@ func main() {
 
 	log, err := logger.NewLogger(logger.Config{
 		Format: cfg.Logger.Format,
-		Mode: cfg.Logger.Mode,
+		Mode:   cfg.Logger.Mode,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "logger init: %v\n", err)
 		os.Exit(1)
 	}
 
-	log.Info("server starting", "url:", fmt.Sprintf("http://%s:%d", cfg.Transport.Host, cfg.Transport.Port),)
+	log.Info("server starting", "url:", fmt.Sprintf("http://%s:%d", cfg.Transport.Host, cfg.Transport.Port))
 	if err := run(cfg, log); err != nil {
 		log.Error("application stopped with error", "err", err)
 		os.Exit(1)

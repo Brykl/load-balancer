@@ -27,13 +27,13 @@ type Repository interface {
 	ActivateService(ctx context.Context, id string) error
 	DeactivateService(ctx context.Context, id string) error
 
-	AddBackend(ctx context.Context, serviceId string, backend domain.Backend) (domain.Backend, error)
-	DeleteBackend(ctx context.Context, serviceId string, backendId string) error
+	AddBackend(ctx context.Context, serviceID string, backend domain.Backend) (domain.Backend, error)
+	DeleteBackend(ctx context.Context, serviceID string, backendID string) error
 	GetBackendsByDomain(ctx context.Context, domainName string) ([]domain.Backend, error)
-	GetBackendByID(ctx context.Context, serviceId string, backendId string) (domain.Backend, error)
-	ListBackends(ctx context.Context, serviceId string) ([]domain.Backend, error)
-	ActivateBackend(ctx context.Context, serviceId string, backendId string) error
-	DeactivateBackend(ctx context.Context, serviceId string, backendId string) error
+	GetBackendByID(ctx context.Context, serviceID string, backendID string) (domain.Backend, error)
+	ListBackends(ctx context.Context, serviceID string) ([]domain.Backend, error)
+	ActivateBackend(ctx context.Context, serviceID string, backendID string) error
+	DeactivateBackend(ctx context.Context, serviceID string, backendID string) error
 }
 
 // Usecase coordinates business logic for managing services and backends.
@@ -101,29 +101,29 @@ func (s *Usecase) DeactivateService(ctx context.Context, id string) error {
 // ============ Backend management ============
 
 // AddBackend validates the URL and adds a new backend to the service.
-func (s *Usecase) AddBackend(ctx context.Context, serviceId string, backendUrl string) (domain.Backend, error) {
-	parsedUrl, err := url.Parse(backendUrl)
+func (s *Usecase) AddBackend(ctx context.Context, serviceID string, backendURL string) (domain.Backend, error) {
+	parsedURL, err := url.Parse(backendURL)
 	if err != nil {
 		return domain.Backend{}, fmt.Errorf("parse url: %w", err)
 	}
-	if parsedUrl.Scheme != "http" && parsedUrl.Scheme != "https" {
+	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
 		return domain.Backend{}, fmt.Errorf("parse url: you must use http or https")
 	}
-	if parsedUrl.Host == "" {
+	if parsedURL.Host == "" {
 		return domain.Backend{}, fmt.Errorf("parse url: host is not set up")
 	}
 
 	id := uuid.New().String()
-	return s.repo.AddBackend(ctx, serviceId, domain.Backend{
+	return s.repo.AddBackend(ctx, serviceID, domain.Backend{
 		ID:     id,
-		URL:    parsedUrl,
+		URL:    parsedURL,
 		Active: true,
 	})
 }
 
 // DeleteBackend removes a backend from the specified service.
-func (s *Usecase) DeleteBackend(ctx context.Context, serviceId string, backendId string) error {
-	return s.repo.DeleteBackend(ctx, serviceId, backendId)
+func (s *Usecase) DeleteBackend(ctx context.Context, serviceID string, backendID string) error {
+	return s.repo.DeleteBackend(ctx, serviceID, backendID)
 }
 
 // GetBackendsByDomain returns all backends associated with the given domain name.
@@ -133,28 +133,28 @@ func (s *Usecase) GetBackendsByDomain(ctx context.Context, domainName string) ([
 }
 
 // GetBackendByID returns a specific backend of the given service.
-func (s *Usecase) GetBackendByID(ctx context.Context, serviceId string, backendId string) (domain.Backend, error) {
-	return s.repo.GetBackendByID(ctx, serviceId, backendId)
+func (s *Usecase) GetBackendByID(ctx context.Context, serviceID string, backendID string) (domain.Backend, error) {
+	return s.repo.GetBackendByID(ctx, serviceID, backendID)
 }
 
 // ListBackends returns all backends belonging to the specified service.
-func (s *Usecase) ListBackends(ctx context.Context, serviceId string) ([]domain.Backend, error) {
-	return s.repo.ListBackends(ctx, serviceId)
+func (s *Usecase) ListBackends(ctx context.Context, serviceID string) ([]domain.Backend, error) {
+	return s.repo.ListBackends(ctx, serviceID)
 }
 
 // ActivateBackend marks a backend as active.
-func (s *Usecase) ActivateBackend(ctx context.Context, serviceId string, backendId string) error {
-	return s.repo.ActivateBackend(ctx, serviceId, backendId)
+func (s *Usecase) ActivateBackend(ctx context.Context, serviceID string, backendID string) error {
+	return s.repo.ActivateBackend(ctx, serviceID, backendID)
 }
 
 // DeactivateBackend marks a backend as inactive.
-func (s *Usecase) DeactivateBackend(ctx context.Context, serviceId string, backendId string) error {
-	return s.repo.DeactivateBackend(ctx, serviceId, backendId)
+func (s *Usecase) DeactivateBackend(ctx context.Context, serviceID string, backendID string) error {
+	return s.repo.DeactivateBackend(ctx, serviceID, backendID)
 }
 
 // BackendIsAvailable checks whether the specified backend is reachable.
-func (s *Usecase) BackendIsAvailable(ctx context.Context, serviceId string, backendId string) (bool, error) {
-	backend, err := s.GetBackendByID(ctx, serviceId, backendId)
+func (s *Usecase) BackendIsAvailable(ctx context.Context, serviceID string, backendID string) (bool, error) {
+	backend, err := s.GetBackendByID(ctx, serviceID, backendID)
 	if err != nil {
 		return false, fmt.Errorf("check backend status: %w", err)
 	}

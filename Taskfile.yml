@@ -17,3 +17,7 @@ tasks:
     desc: Run load-balancer
     cmds:
       - go run ./cmd/load-balancer/main.go
+  test:
+    desc: Run all tests
+    cmds:
+      - go test ./...

@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"strings"
 
 	"github.com/google/uuid"
 
@@ -14,7 +13,7 @@ import (
 
 // HealthChecker checks the availability of a backend.
 type HealthChecker interface {
-	CheckBackend(ctx context.Context, url *url.URL) bool
+	CheckBackend(ctx context.Context, url url.URL) bool
 }
 
 // Repository defines storage operations for services and backends.
@@ -54,17 +53,11 @@ func NewUsecase(serviceAdapter HealthChecker, repo Repository) *Usecase {
 
 // AddService creates and stores a new service for the given domain name.
 func (s *Usecase) AddService(ctx context.Context, domainName string) (domain.Service, error) {
-	domainNameNorm := strings.TrimSpace(strings.ToLower(domainName))
-	if domainName == "" {
-		return domain.Service{}, fmt.Errorf("add service: err domainName cannot be empty")
+	svc, err := domain.NewService(uuid.NewString(), domainName)
+	if err != nil {
+		return domain.Service{}, fmt.Errorf("add service: %w", err)
 	}
-	id := uuid.New().String()
-	return s.repo.AddService(ctx, domain.Service{
-		ID:         id,
-		DomainName: domainNameNorm,
-		Backends:   []domain.Backend{},
-		Active:     true,
-	})
+	return s.repo.AddService(ctx, svc)
 }
 
 // DeleteService removes a service by its ID.
@@ -74,8 +67,7 @@ func (s *Usecase) DeleteService(ctx context.Context, id string) error {
 
 // GetServiceByDomain returns a service matching the given domain name.
 func (s *Usecase) GetServiceByDomain(ctx context.Context, domainName string) (domain.Service, error) {
-	domainNameNorm := strings.TrimSpace(strings.ToLower(domainName))
-	return s.repo.GetServiceByDomain(ctx, domainNameNorm)
+	return s.repo.GetServiceByDomain(ctx, domain.NormalizeDomainName(domainName))
 }
 
 // GetServiceByID returns a service by its ID.
@@ -102,23 +94,11 @@ func (s *Usecase) DeactivateService(ctx context.Context, id string) error {
 
 // AddBackend validates the URL and adds a new backend to the service.
 func (s *Usecase) AddBackend(ctx context.Context, serviceID string, backendURL string) (domain.Backend, error) {
-	parsedURL, err := url.Parse(backendURL)
+	backend, err := domain.NewBackend(uuid.NewString(), backendURL)
 	if err != nil {
-		return domain.Backend{}, fmt.Errorf("parse url: %w", err)
+		return domain.Backend{}, fmt.Errorf("add backend: %w", err)
 	}
-	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
-		return domain.Backend{}, fmt.Errorf("parse url: you must use http or https")
-	}
-	if parsedURL.Host == "" {
-		return domain.Backend{}, fmt.Errorf("parse url: host is not set up")
-	}
-
-	id := uuid.New().String()
-	return s.repo.AddBackend(ctx, serviceID, domain.Backend{
-		ID:     id,
-		URL:    parsedURL,
-		Active: true,
-	})
+	return s.repo.AddBackend(ctx, serviceID, backend)
 }
 
 // DeleteBackend removes a backend from the specified service.
@@ -128,8 +108,7 @@ func (s *Usecase) DeleteBackend(ctx context.Context, serviceID string, backendID
 
 // GetBackendsByDomain returns all backends associated with the given domain name.
 func (s *Usecase) GetBackendsByDomain(ctx context.Context, domainName string) ([]domain.Backend, error) {
-	domainNameNorm := strings.TrimSpace(strings.ToLower(domainName))
-	return s.repo.GetBackendsByDomain(ctx, domainNameNorm)
+	return s.repo.GetBackendsByDomain(ctx, domain.NormalizeDomainName(domainName))
 }
 
 // GetBackendByID returns a specific backend of the given service.
@@ -157,9 +136,6 @@ func (s *Usecase) BackendIsAvailable(ctx context.Context, serviceID string, back
 	backend, err := s.GetBackendByID(ctx, serviceID, backendID)
 	if err != nil {
 		return false, fmt.Errorf("check backend status: %w", err)
-	}
-	if backend.URL == nil {
-		return false, fmt.Errorf("check backend status: error backend url is not set up")
 	}
 	return s.checker.CheckBackend(ctx, backend.URL), nil
 }

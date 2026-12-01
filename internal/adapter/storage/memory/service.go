@@ -34,11 +34,11 @@ func (r *Repo) AddService(_ context.Context, service domain.Service) (domain.Ser
 	defer r.mu.Unlock()
 
 	if _, exists := r.storage[service.ID]; exists {
-		return domain.Service{}, fmt.Errorf("add service: %w", domain.ErrServiceAlreadyExists)
+		return domain.Service{}, fmt.Errorf("add service: %w", domain.ErrServiceIDExists)
 	}
 	for _, existing := range r.storage {
 		if existing.DomainName == service.DomainName {
-			return domain.Service{}, fmt.Errorf("add service: %w", domain.ErrServiceAlreadyExists)
+			return domain.Service{}, fmt.Errorf("add service: %w", domain.ErrServiceDomainExists)
 		}
 	}
 
@@ -130,12 +130,14 @@ func (r *Repo) AddBackend(_ context.Context, serviceID string, backend domain.Ba
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	service, ok := r.storage[serviceID]
+	svc, ok := r.storage[serviceID]
 	if !ok {
 		return domain.Backend{}, fmt.Errorf("add backend: %w", domain.ErrServiceNotFound)
 	}
-	service.Backends = append(service.Backends, backend)
-	r.storage[serviceID] = service
+	if err := svc.AddBackend(backend); err != nil {
+		return domain.Backend{}, fmt.Errorf("add backend: %w", err)
+	}
+	r.storage[serviceID] = svc
 	return backend, nil
 }
 
@@ -144,18 +146,15 @@ func (r *Repo) DeleteBackend(_ context.Context, serviceID string, backendID stri
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	service, ok := r.storage[serviceID]
+	svc, ok := r.storage[serviceID]
 	if !ok {
 		return fmt.Errorf("delete backend: %w", domain.ErrServiceNotFound)
 	}
-	for i, backend := range service.Backends {
-		if backend.ID == backendID {
-			service.Backends = slices.Delete(service.Backends, i, i+1)
-			r.storage[serviceID] = service
-			return nil
-		}
+	if err := svc.RemoveBackend(backendID); err != nil {
+		return fmt.Errorf("delete backend: %w", err)
 	}
-	return fmt.Errorf("delete backend: %w", domain.ErrBackendNotFound)
+	r.storage[serviceID] = svc
+	return nil
 }
 
 // GetBackendsByDomain returns all backends associated with the given domain name.
@@ -205,18 +204,15 @@ func (r *Repo) ActivateBackend(_ context.Context, serviceID string, backendID st
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	service, ok := r.storage[serviceID]
+	svc, ok := r.storage[serviceID]
 	if !ok {
 		return fmt.Errorf("activate backend: %w", domain.ErrServiceNotFound)
 	}
-	for i := range service.Backends {
-		if service.Backends[i].ID == backendID {
-			service.Backends[i].Active = true
-			r.storage[serviceID] = service
-			return nil
-		}
+	if err := svc.ActivateBackend(backendID); err != nil {
+		return fmt.Errorf("activate backend: %w", err)
 	}
-	return fmt.Errorf("activate backend: %w", domain.ErrBackendNotFound)
+	r.storage[serviceID] = svc
+	return nil
 }
 
 // DeactivateBackend marks a backend as inactive.
@@ -224,16 +220,13 @@ func (r *Repo) DeactivateBackend(_ context.Context, serviceID string, backendID 
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	service, ok := r.storage[serviceID]
+	svc, ok := r.storage[serviceID]
 	if !ok {
 		return fmt.Errorf("deactivate backend: %w", domain.ErrServiceNotFound)
 	}
-	for i := range service.Backends {
-		if service.Backends[i].ID == backendID {
-			service.Backends[i].Active = false
-			r.storage[serviceID] = service
-			return nil
-		}
+	if err := svc.DeactivateBackend(backendID); err != nil {
+		return fmt.Errorf("deactivate backend: %w", err)
 	}
-	return fmt.Errorf("deactivate backend: %w", domain.ErrBackendNotFound)
+	r.storage[serviceID] = svc
+	return nil
 }

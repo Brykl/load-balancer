@@ -5,17 +5,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 )
 
 // Server is http server instance
 type Server struct {
+	name       string
+	log        *slog.Logger
 	httpServer *http.Server
 }
 
 // Config for http server
 type Config struct {
+	Name       string
 	Host       string
 	Port       int
 	HTTPParams HTTPParams
@@ -30,8 +34,14 @@ type HTTPParams struct {
 }
 
 // NewServer create new instance of http server
-func NewServer(params Config, handler http.Handler) *Server {
+func NewServer(params Config, handler http.Handler, log *slog.Logger) *Server {
+	if log == nil {
+		log = slog.Default()
+	}
+
 	return &Server{
+		name: params.Name,
+		log:  log,
 		httpServer: &http.Server{
 			Addr:              fmt.Sprintf("%s:%d", params.Host, params.Port),
 			Handler:           handler,
@@ -45,9 +55,10 @@ func NewServer(params Config, handler http.Handler) *Server {
 
 // Run start listening and serving http requests
 func (s *Server) Run() error {
+	s.log.Info("server starting", "server", s.name, "url", "http://"+s.httpServer.Addr)
 	err := s.httpServer.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return fmt.Errorf("listen and serve: %w", err)
+		return fmt.Errorf("%s listen and serve: %w", s.name, err)
 	}
 	return nil
 }
@@ -56,7 +67,8 @@ func (s *Server) Run() error {
 func (s *Server) Shutdown(ctx context.Context) error {
 	err := s.httpServer.Shutdown(ctx)
 	if err != nil {
-		return fmt.Errorf("shutdown: %w", err)
+		return fmt.Errorf("%s shutdown: %w", s.name, err)
 	}
+	s.log.Info("server stopped", "server", s.name)
 	return nil
 }

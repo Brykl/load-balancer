@@ -50,7 +50,6 @@ func main() {
 		}
 	}()
 
-	log.Info("server starting", "url:", fmt.Sprintf("http://%s:%d", cfg.Transport.Host, cfg.Transport.Port))
 	if err := run(cfg, log, *statePath); err != nil {
 		log.Error("application stopped with error", "err", err)
 		os.Exit(1)
@@ -72,6 +71,7 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 	handler := transport.NewRouter(log, svcUsecase)
 
 	controlSrv := transport.NewServer(transport.Config{
+		Name: "control-plane",
 		Host: cfg.Transport.Host,
 		Port: cfg.Transport.Port,
 		HTTPParams: transport.HTTPParams{
@@ -80,9 +80,10 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 			WriteTimeout:      cfg.Transport.Timeouts.Write,
 			ReadTimeout:       cfg.Transport.Timeouts.Read,
 		},
-	}, handler)
+	}, handler, log)
 
 	dataSrv := transport.NewServer(transport.Config{
+		Name: "data-plane",
 		Host: cfg.Proxy.Host,
 		Port: cfg.Proxy.Port,
 		HTTPParams: transport.HTTPParams{
@@ -91,7 +92,7 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 			WriteTimeout:      cfg.Transport.Timeouts.Write,
 			ReadTimeout:       cfg.Transport.Timeouts.Read,
 		},
-	}, handler)
+	}, handler, log)
 
 	errCh := make(chan error, 2)
 	go func() { errCh <- controlSrv.Run() }()

@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -70,7 +71,7 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 	svcUsecase := service.NewUsecase(healthAdapter, svcRepo)
 	handler := transport.NewRouter(log, svcUsecase)
 
-	srv := transport.NewServer(transport.Config{
+	controlSrv := transport.NewServer(transport.Config{
 		Host: cfg.Transport.Host,
 		Port: cfg.Transport.Port,
 		HTTPParams: transport.HTTPParams{
@@ -81,12 +82,25 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 		},
 	}, handler)
 
-	errCh := make(chan error, 1)
-	go func() { errCh <- srv.Run() }()
+	dataSrv := transport.NewServer(transport.Config{
+		Host: cfg.Proxy.Host,
+		Port: cfg.Proxy.Port,
+		HTTPParams: transport.HTTPParams{
+			ReadHeaderTimeout: cfg.Transport.Timeouts.ReadHeader,
+			IdleTimeout:       cfg.Transport.Timeouts.Idle,
+			WriteTimeout:      cfg.Transport.Timeouts.Write,
+			ReadTimeout:       cfg.Transport.Timeouts.Read,
+		},
+	}, handler)
 
+	errCh := make(chan error, 2)
+	go func() { errCh <- controlSrv.Run() }()
+	go func() { errCh <- dataSrv.Run() }()
+
+	var runErr error
 	select {
-	case err := <-errCh:
-		return err
+	case runErr = <-errCh:
+		log.Error("server exited unexpectedly", "err", runErr)
 	case <-ctx.Done():
 	}
 	stop()
@@ -95,5 +109,9 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.App.ShutdownTimeout)
 	defer cancel()
 
-	return srv.Shutdown(shutdownCtx)
+	return errors.Join(
+		runErr,
+		dataSrv.Shutdown(shutdownCtx),
+		controlSrv.Shutdown(shutdownCtx),
+	)
 }

@@ -9,14 +9,19 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/Brykl/load-balancer/internal/adapter/healthcheck"
+	"github.com/Brykl/load-balancer/internal/adapter/storage/memory"
 	"github.com/Brykl/load-balancer/internal/config"
+	"github.com/Brykl/load-balancer/internal/entity"
 	"github.com/Brykl/load-balancer/internal/logger"
 	"github.com/Brykl/load-balancer/internal/transport"
+	"github.com/Brykl/load-balancer/internal/usecase/service"
 )
 
 func main() {
-	cfgPath := flag.String("config", "./configs/config.yml", "path to config file")
+	cfgPath := flag.String("config", "./configs/control_plane.config.yml", "path to config file")
 	flag.Parse()
 
 	cfg, err := config.ReadConfig(*cfgPath)
@@ -46,7 +51,11 @@ func run(cfg *config.Config, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	handler := transport.NewRouter(log)
+	healthAdapter := healthcheck.NewChecker(5 * time.Second)
+	svcRepo := memory.NewRepo(map[string]entity.Service{})
+
+	svcUsecase := service.NewUsecase(healthAdapter, svcRepo)
+	handler := transport.NewRouter(log, svcUsecase)
 
 	srv := transport.NewServer(transport.Config{
 		Host: cfg.Transport.Host,

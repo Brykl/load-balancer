@@ -12,9 +12,8 @@ import (
 	"time"
 
 	"github.com/Brykl/load-balancer/internal/adapter/healthcheck"
-	"github.com/Brykl/load-balancer/internal/adapter/storage/memory"
+	"github.com/Brykl/load-balancer/internal/adapter/storage/file"
 	"github.com/Brykl/load-balancer/internal/config"
-	"github.com/Brykl/load-balancer/internal/entity"
 	"github.com/Brykl/load-balancer/internal/logger"
 	"github.com/Brykl/load-balancer/internal/transport"
 	"github.com/Brykl/load-balancer/internal/usecase/service"
@@ -26,6 +25,7 @@ import (
 // @BasePath        /
 func main() {
 	cfgPath := flag.String("config", "./configs/control_plane.config.yml", "path to config file")
+	statePath := flag.String("state", "./data/state.json", "path to JSON state file")
 	flag.Parse()
 
 	cfg, err := config.ReadConfig(*cfgPath)
@@ -44,19 +44,22 @@ func main() {
 	}
 
 	log.Info("server starting", "url:", fmt.Sprintf("http://%s:%d", cfg.Transport.Host, cfg.Transport.Port))
-	if err := run(cfg, log); err != nil {
+	if err := run(cfg, log, *statePath); err != nil {
 		log.Error("application stopped with error", "err", err)
 		os.Exit(1)
 	}
 	log.Info("application stopped gracefully")
 }
 
-func run(cfg *config.Config, log *slog.Logger) error {
+func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	healthAdapter := healthcheck.NewChecker(5 * time.Second)
-	svcRepo := memory.NewRepo(map[string]entity.Service{})
+	svcRepo, err := file.NewRepo(statePath)
+	if err != nil {
+		return fmt.Errorf("initialize storage at %q: %w", statePath, err)
+	}
 
 	svcUsecase := service.NewUsecase(healthAdapter, svcRepo)
 	handler := transport.NewRouter(log, svcUsecase)

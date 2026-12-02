@@ -13,6 +13,7 @@ import (
 type Config struct {
 	App       App       `yaml:"app"`
 	Transport Transport `yaml:"transport"`
+	Proxy     Proxy     `yaml:"proxy"`
 	Logger    Logger    `yaml:"logger"`
 }
 
@@ -23,6 +24,13 @@ type App struct {
 
 // Transport holds HTTP server network and timeout settings.
 type Transport struct {
+	Host     string   `yaml:"host"`
+	Port     int      `yaml:"port"`
+	Timeouts Timeouts `yaml:"timeouts"`
+}
+
+// Proxy holds proxy network and timeout settings.
+type Proxy struct {
 	Host     string   `yaml:"host"`
 	Port     int      `yaml:"port"`
 	Timeouts Timeouts `yaml:"timeouts"`

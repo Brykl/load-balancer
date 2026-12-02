@@ -24,7 +24,7 @@ import (
 // @description     API for managing services and backends.
 // @BasePath        /
 func main() {
-	cfgPath := flag.String("config", "./configs/control_plane.config.yml", "path to config file")
+	cfgPath := flag.String("config", "./configs/config.yml", "path to config file")
 	statePath := flag.String("state", "./data/state.json", "path to JSON state file")
 	flag.Parse()
 

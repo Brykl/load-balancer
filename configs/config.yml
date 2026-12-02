@@ -10,6 +10,15 @@ transport:
     write: 15s
     idle: 60s
 
+proxy:
+  host: localhost
+  port: 9876
+  timeouts:
+    read_header: 5s
+    read: 15s
+    write: 15s
+    idle: 60s
+
 logger:
   mode: dev
   format: text

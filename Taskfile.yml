@@ -21,3 +21,7 @@ tasks:
     desc: Run all tests
     cmds:
       - go test ./...
+  swag:
+    desc: Update or init swagger docs
+    cmds:
+      - swag init -g .\cmd\load-balancer\main.go --parseInternal

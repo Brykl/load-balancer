@@ -20,6 +20,10 @@ import (
 	"github.com/Brykl/load-balancer/internal/usecase/service"
 )
 
+// @title           Load Balancer Control Plane API
+// @version         1.0
+// @description     API for managing services and backends.
+// @BasePath        /
 func main() {
 	cfgPath := flag.String("config", "./configs/control_plane.config.yml", "path to config file")
 	flag.Parse()

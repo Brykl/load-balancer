@@ -4,10 +4,13 @@ import (
 	"log/slog"
 	"net/http"
 
+	// Register generated Swagger documentation.
+	_ "github.com/Brykl/load-balancer/docs"
 	"github.com/Brykl/load-balancer/internal/adapter/api/health"
 	"github.com/Brykl/load-balancer/internal/adapter/api/services"
 	"github.com/Brykl/load-balancer/internal/adapter/api/services/backend"
 	"github.com/Brykl/load-balancer/internal/usecase/service"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 // NewRouter creates and configures the HTTP request router.
@@ -16,6 +19,7 @@ func NewRouter(log *slog.Logger, srv *service.Usecase) http.Handler {
 	backendHandler := backend.NewHandler(srv, log)
 
 	mux := http.NewServeMux()
+	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 	mux.HandleFunc("GET /health", health.Handler)
 
 	mux.HandleFunc("POST /services", svcHandler.NewService)

@@ -29,13 +29,13 @@ type Handler struct {
 }
 
 type serviceRequest struct {
-	DomainName string `json:"domain_name"`
+	DomainName string `json:"domain_name" example:"example.com"`
 }
 
 type serviceResponse struct {
-	ID         string `json:"id"`
-	DomainName string `json:"domain_name"`
-	Active     bool   `json:"active"`
+	ID         string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	DomainName string `json:"domain_name" example:"example.com"`
+	Active     bool   `json:"active" example:"true"`
 }
 
 func toServiceResponse(s entity.Service) serviceResponse {
@@ -80,6 +80,18 @@ func (h *Handler) handleError(w http.ResponseWriter, r *http.Request, op string,
 }
 
 // NewService handles POST requests to create a new service.
+//
+// @Summary      Create service
+// @Description  Creates a new service for the specified domain name.
+// @Tags         services
+// @Accept       json
+// @Produce      json
+// @Param        request  body      serviceRequest  true  "Service payload"
+// @Success      201      {object}  serviceResponse
+// @Failure      400      {string}  string  "Invalid JSON or invalid domain name"
+// @Failure      409      {string}  string  "Service already exists"
+// @Failure      500      {string}  string  "Internal server error"
+// @Router       /services [post]
 func (h *Handler) NewService(w http.ResponseWriter, r *http.Request) {
 	var body serviceRequest
 	dec := json.NewDecoder(r.Body)
@@ -101,6 +113,14 @@ func (h *Handler) NewService(w http.ResponseWriter, r *http.Request) {
 }
 
 // ListServices handles GET requests to retrieve all services.
+//
+// @Summary      List services
+// @Description  Returns all registered services.
+// @Tags         services
+// @Produce      json
+// @Success      200  {array}   serviceResponse
+// @Failure      500  {string}  string  "Internal server error"
+// @Router       /services [get]
 func (h *Handler) ListServices(w http.ResponseWriter, r *http.Request) {
 	svcs, err := h.svc.ListServices(r.Context())
 	if err != nil {
@@ -117,6 +137,17 @@ func (h *Handler) ListServices(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetServiceByID handles GET requests to retrieve a service by its ID.
+//
+// @Summary      Get service by ID
+// @Description  Returns a service matching the given ID.
+// @Tags         services
+// @Produce      json
+// @Param        id   path      string  true  "Service ID"
+// @Success      200  {object}  serviceResponse
+// @Failure      400  {string}  string  "Service ID is required"
+// @Failure      404  {string}  string  "Service not found"
+// @Failure      500  {string}  string  "Internal server error"
+// @Router       /services/{id} [get]
 func (h *Handler) GetServiceByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
@@ -134,6 +165,17 @@ func (h *Handler) GetServiceByID(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetServiceByDomain handles GET requests to retrieve a service by its domain name.
+//
+// @Summary      Get service by domain
+// @Description  Returns a service matching the given domain name.
+// @Tags         domains
+// @Produce      json
+// @Param        domain  path      string  true  "Domain name"
+// @Success      200     {object}  serviceResponse
+// @Failure      400     {string}  string  "Domain name is required or invalid"
+// @Failure      404     {string}  string  "Service not found"
+// @Failure      500     {string}  string  "Internal server error"
+// @Router       /domains/{domain} [get]
 func (h *Handler) GetServiceByDomain(w http.ResponseWriter, r *http.Request) {
 	domain := r.PathValue("domain")
 	if domain == "" {
@@ -151,6 +193,16 @@ func (h *Handler) GetServiceByDomain(w http.ResponseWriter, r *http.Request) {
 }
 
 // DeleteService handles DELETE requests to remove a service by its ID.
+//
+// @Summary      Delete service
+// @Description  Deletes a service by its ID.
+// @Tags         services
+// @Param        id   path      string  true  "Service ID"
+// @Success      204  "No Content"
+// @Failure      400  {string}  string  "Service ID is required"
+// @Failure      404  {string}  string  "Service not found"
+// @Failure      500  {string}  string  "Internal server error"
+// @Router       /services/{id} [delete]
 func (h *Handler) DeleteService(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
@@ -168,6 +220,16 @@ func (h *Handler) DeleteService(w http.ResponseWriter, r *http.Request) {
 }
 
 // ActivateService handles POST requests to activate a service by its ID.
+//
+// @Summary      Activate service
+// @Description  Marks the specified service as active.
+// @Tags         services
+// @Param        id   path      string  true  "Service ID"
+// @Success      204  "No Content"
+// @Failure      400  {string}  string  "Service ID is required"
+// @Failure      404  {string}  string  "Service not found"
+// @Failure      500  {string}  string  "Internal server error"
+// @Router       /services/{id}/activate [post]
 func (h *Handler) ActivateService(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
@@ -185,6 +247,16 @@ func (h *Handler) ActivateService(w http.ResponseWriter, r *http.Request) {
 }
 
 // DeactivateService handles POST requests to deactivate a service by its ID.
+//
+// @Summary      Deactivate service
+// @Description  Marks the specified service as inactive.
+// @Tags         services
+// @Param        id   path      string  true  "Service ID"
+// @Success      204  "No Content"
+// @Failure      400  {string}  string  "Service ID is required"
+// @Failure      404  {string}  string  "Service not found"
+// @Failure      500  {string}  string  "Internal server error"
+// @Router       /services/{id}/deactivate [post]
 func (h *Handler) DeactivateService(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {

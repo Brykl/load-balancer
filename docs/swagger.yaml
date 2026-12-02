@@ -1,0 +1,540 @@
+basePath: /
+definitions:
+  backend.availabilityResponse:
+    properties:
+      available:
+        example: true
+        type: boolean
+      backend_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      service_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+  backend.backendRequest:
+    properties:
+      url:
+        example: http://127.0.0.1:8080
+        type: string
+    type: object
+  backend.backendResponse:
+    properties:
+      active:
+        example: true
+        type: boolean
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      url:
+        example: http://127.0.0.1:8080
+        type: string
+    type: object
+  services.serviceRequest:
+    properties:
+      domain_name:
+        example: example.com
+        type: string
+    type: object
+  services.serviceResponse:
+    properties:
+      active:
+        example: true
+        type: boolean
+      domain_name:
+        example: example.com
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API for managing services and backends.
+  title: Load Balancer Control Plane API
+  version: "1.0"
+paths:
+  /domains/{domain}:
+    get:
+      description: Returns a service matching the given domain name.
+      parameters:
+      - description: Domain name
+        in: path
+        name: domain
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.serviceResponse'
+        "400":
+          description: Domain name is required or invalid
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Get service by domain
+      tags:
+      - domains
+  /domains/{domain}/backends:
+    get:
+      description: Returns all backends for the service matching the given domain
+        name.
+      parameters:
+      - description: Domain name
+        in: path
+        name: domain
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/backend.backendResponse'
+            type: array
+        "400":
+          description: Domain name is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: List backends by domain
+      tags:
+      - domains
+  /health:
+    get:
+      description: Checks whether the control plane server is alive.
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: Health check
+      tags:
+      - health
+  /services:
+    get:
+      description: Returns all registered services.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/services.serviceResponse'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: List services
+      tags:
+      - services
+    post:
+      consumes:
+      - application/json
+      description: Creates a new service for the specified domain name.
+      parameters:
+      - description: Service payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/services.serviceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.serviceResponse'
+        "400":
+          description: Invalid JSON or invalid domain name
+          schema:
+            type: string
+        "409":
+          description: Service already exists
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Create service
+      tags:
+      - services
+  /services/{id}:
+    delete:
+      description: Deletes a service by its ID.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Delete service
+      tags:
+      - services
+    get:
+      description: Returns a service matching the given ID.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.serviceResponse'
+        "400":
+          description: Service ID is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Get service by ID
+      tags:
+      - services
+  /services/{id}/activate:
+    post:
+      description: Marks the specified service as active.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Activate service
+      tags:
+      - services
+  /services/{id}/backends:
+    get:
+      description: Returns all backends registered under the specified service.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/backend.backendResponse'
+            type: array
+        "400":
+          description: Service ID is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: List service backends
+      tags:
+      - backends
+    post:
+      consumes:
+      - application/json
+      description: Adds a new backend URL to the specified service.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/backend.backendRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/backend.backendResponse'
+        "400":
+          description: Invalid JSON or missing required fields
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "409":
+          description: Backend already exists
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Add backend to service
+      tags:
+      - backends
+  /services/{id}/backends/{backendID}:
+    delete:
+      description: Removes a backend from the specified service.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend ID
+        in: path
+        name: backendID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID and backend ID are required
+          schema:
+            type: string
+        "404":
+          description: Service or backend not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Delete backend
+      tags:
+      - backends
+    get:
+      description: Returns a specific backend belonging to the specified service.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend ID
+        in: path
+        name: backendID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend.backendResponse'
+        "400":
+          description: Service ID and backend ID are required
+          schema:
+            type: string
+        "404":
+          description: Service or backend not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Get backend by ID
+      tags:
+      - backends
+  /services/{id}/backends/{backendID}/activate:
+    post:
+      description: Marks the specified backend as active.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend ID
+        in: path
+        name: backendID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID and backend ID are required
+          schema:
+            type: string
+        "404":
+          description: Service or backend not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Activate backend
+      tags:
+      - backends
+  /services/{id}/backends/{backendID}/deactivate:
+    post:
+      description: Marks the specified backend as inactive.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend ID
+        in: path
+        name: backendID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID and backend ID are required
+          schema:
+            type: string
+        "404":
+          description: Service or backend not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Deactivate backend
+      tags:
+      - backends
+  /services/{id}/backends/{backendID}/status:
+    get:
+      description: Checks whether the specified backend is currently reachable.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Backend ID
+        in: path
+        name: backendID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend.availabilityResponse'
+        "400":
+          description: Service ID and backend ID are required
+          schema:
+            type: string
+        "404":
+          description: Service or backend not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Check backend availability
+      tags:
+      - backends
+  /services/{id}/deactivate:
+    post:
+      description: Marks the specified service as inactive.
+      parameters:
+      - description: Service ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Service ID is required
+          schema:
+            type: string
+        "404":
+          description: Service not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Deactivate service
+      tags:
+      - services
+swagger: "2.0"

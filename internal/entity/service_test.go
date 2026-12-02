@@ -134,7 +134,7 @@ func TestValidateDomain(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			norm, err := validateDomainName(test.input)
+			norm, err := ValidateDomainName(test.input)
 			if test.errExpected != nil {
 				assertErrorIs(t, err, test.errExpected)
 				if norm != "" {

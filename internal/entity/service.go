@@ -26,7 +26,7 @@ type Backend struct {
 func NormalizeDomainName(domainName string) string {
 	return strings.TrimSpace(strings.ToLower(domainName))
 }
-func validateDomainName(domainName string) (string, error) {
+func ValidateDomainName(domainName string) (string, error) {
 	domainName = NormalizeDomainName(domainName)
 	domainName = strings.TrimPrefix(domainName, "https://")
 	domainName = strings.TrimPrefix(domainName, "http://")
@@ -119,7 +119,7 @@ func NewService(id, domainName string) (Service, error) {
 	if id == "" {
 		return Service{}, fmt.Errorf("service id cannot be empty")
 	}
-	norm, err := validateDomainName(domainName)
+	norm, err := ValidateDomainName(domainName)
 	if err != nil {
 		return Service{}, err
 	}

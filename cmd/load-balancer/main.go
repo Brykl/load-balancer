@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"github.com/Brykl/load-balancer/internal/adapter/healthcheck"
+	"github.com/Brykl/load-balancer/internal/adapter/proxy"
 	"github.com/Brykl/load-balancer/internal/adapter/storage/file"
 	"github.com/Brykl/load-balancer/internal/config"
 	"github.com/Brykl/load-balancer/internal/logger"
 	"github.com/Brykl/load-balancer/internal/transport"
+	proxyUsecase "github.com/Brykl/load-balancer/internal/usecase/proxy"
 	"github.com/Brykl/load-balancer/internal/usecase/service"
 )
 
@@ -82,17 +84,19 @@ func run(cfg *config.Config, log *slog.Logger, statePath string) error {
 		},
 	}, handler, log)
 
+	svcProxy := proxyUsecase.New(svcRepo)
+	proxy := proxy.New(svcProxy, log)
 	dataSrv := transport.NewServer(transport.Config{
 		Name: "data-plane",
 		Host: cfg.Proxy.Host,
 		Port: cfg.Proxy.Port,
 		HTTPParams: transport.HTTPParams{
-			ReadHeaderTimeout: cfg.Transport.Timeouts.ReadHeader,
-			IdleTimeout:       cfg.Transport.Timeouts.Idle,
-			WriteTimeout:      cfg.Transport.Timeouts.Write,
-			ReadTimeout:       cfg.Transport.Timeouts.Read,
+			ReadHeaderTimeout: cfg.Proxy.Timeouts.ReadHeader,
+			IdleTimeout:       cfg.Proxy.Timeouts.Idle,
+			WriteTimeout:      cfg.Proxy.Timeouts.Write,
+			ReadTimeout:       cfg.Proxy.Timeouts.Read,
 		},
-	}, handler, log)
+	}, proxy, log)
 
 	errCh := make(chan error, 2)
 	go func() { errCh <- controlSrv.Run() }()

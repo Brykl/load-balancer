@@ -6,13 +6,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Brykl/load-balancer/internal/domain"
+	"github.com/Brykl/load-balancer/internal/entity"
 )
 
-func newTestRepo(t *testing.T, services map[string]domain.Service) *Repo {
+func newTestRepo(t *testing.T, services map[string]entity.Service) *Repo {
 	t.Helper()
 	if services == nil {
-		services = map[string]domain.Service{}
+		services = map[string]entity.Service{}
 	}
 	repo := NewRepo(services)
 	return repo
@@ -41,61 +41,46 @@ func assertEqual[T any](t *testing.T, got, want T) {
 
 type addServiceTestCase struct {
 	name    string
-	initial map[string]domain.Service
-	service domain.Service
+	initial map[string]entity.Service
+	service entity.Service
 	wantErr error
 }
 
-func TestAddService(t *testing.T) {
-	existing := domain.Service{
-		ID:         "1",
-		DomainName: "api.test.com",
-		Backends:   []domain.Backend{},
-		Active:     true,
+func mustNewService(t *testing.T, id, domainName string, active bool) entity.Service {
+	t.Helper()
+	svc, err := entity.NewService(id, domainName)
+	assertNoError(t, err)
+	if !active {
+		svc.Deactivate()
 	}
+	return svc
+}
+
+func TestAddService(t *testing.T) {
+	existing := mustNewService(t, "1", "api.test.com", true)
 
 	tests := []addServiceTestCase{
 		{
-			name: "add active service",
-			service: domain.Service{
-				ID:         "1",
-				DomainName: "api.test.com",
-				Backends:   []domain.Backend{},
-				Active:     true,
-			},
+			name:    "add active service",
+			service: mustNewService(t, "1", "api.test.com", true),
 			wantErr: nil,
 		},
 		{
-			name: "add inactive service",
-			service: domain.Service{
-				ID:         "2",
-				DomainName: "test.kz",
-				Backends:   []domain.Backend{},
-				Active:     false,
-			},
+			name:    "add inactive service",
+			service: mustNewService(t, "2", "test.kz", false),
 			wantErr: nil,
 		},
 		{
 			name:    "duplicate service ID",
-			initial: map[string]domain.Service{existing.ID: existing},
-			service: domain.Service{
-				ID:         "1",
-				DomainName: "other.test.com",
-				Backends:   []domain.Backend{},
-				Active:     true,
-			},
-			wantErr: domain.ErrServiceIDExists,
+			initial: map[string]entity.Service{existing.ID(): existing},
+			service: mustNewService(t, "1", "other.test.com", true),
+			wantErr: entity.ErrServiceIDExists,
 		},
 		{
 			name:    "duplicate domain name",
-			initial: map[string]domain.Service{existing.ID: existing},
-			service: domain.Service{
-				ID:         "2",
-				DomainName: "api.test.com",
-				Backends:   []domain.Backend{},
-				Active:     true,
-			},
-			wantErr: domain.ErrServiceDomainExists,
+			initial: map[string]entity.Service{existing.ID(): existing},
+			service: mustNewService(t, "2", "api.test.com", true),
+			wantErr: entity.ErrServiceDomainExists,
 		},
 	}
 
@@ -111,7 +96,7 @@ func TestAddService(t *testing.T) {
 
 			assertEqual(t, created, tc.service)
 
-			got, err := repo.GetServiceByID(context.Background(), tc.service.ID)
+			got, err := repo.GetServiceByID(context.Background(), tc.service.ID())
 			assertNoError(t, err)
 			assertEqual(t, got, tc.service)
 		})

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Brykl/load-balancer/internal/domain"
+	"github.com/Brykl/load-balancer/internal/entity"
 )
 
 // HealthChecker checks the availability of a backend.
@@ -18,19 +18,19 @@ type HealthChecker interface {
 
 // Repository defines storage operations for services and backends.
 type Repository interface {
-	AddService(ctx context.Context, service domain.Service) (domain.Service, error)
+	AddService(ctx context.Context, service entity.Service) (entity.Service, error)
 	DeleteService(ctx context.Context, id string) error
-	GetServiceByDomain(ctx context.Context, domainName string) (domain.Service, error)
-	GetServiceByID(ctx context.Context, id string) (domain.Service, error)
-	ListServices(ctx context.Context) ([]domain.Service, error)
+	GetServiceByDomain(ctx context.Context, domainName string) (entity.Service, error)
+	GetServiceByID(ctx context.Context, id string) (entity.Service, error)
+	ListServices(ctx context.Context) ([]entity.Service, error)
 	ActivateService(ctx context.Context, id string) error
 	DeactivateService(ctx context.Context, id string) error
 
-	AddBackend(ctx context.Context, serviceID string, backend domain.Backend) (domain.Backend, error)
+	AddBackend(ctx context.Context, serviceID string, backend entity.Backend) (entity.Backend, error)
 	DeleteBackend(ctx context.Context, serviceID string, backendID string) error
-	GetBackendsByDomain(ctx context.Context, domainName string) ([]domain.Backend, error)
-	GetBackendByID(ctx context.Context, serviceID string, backendID string) (domain.Backend, error)
-	ListBackends(ctx context.Context, serviceID string) ([]domain.Backend, error)
+	GetBackendsByDomain(ctx context.Context, domainName string) ([]entity.Backend, error)
+	GetBackendByID(ctx context.Context, serviceID string, backendID string) (entity.Backend, error)
+	ListBackends(ctx context.Context, serviceID string) ([]entity.Backend, error)
 	ActivateBackend(ctx context.Context, serviceID string, backendID string) error
 	DeactivateBackend(ctx context.Context, serviceID string, backendID string) error
 }
@@ -52,10 +52,10 @@ func NewUsecase(serviceAdapter HealthChecker, repo Repository) *Usecase {
 // ============ Service management ============
 
 // AddService creates and stores a new service for the given domain name.
-func (s *Usecase) AddService(ctx context.Context, domainName string) (domain.Service, error) {
-	svc, err := domain.NewService(uuid.NewString(), domainName)
+func (s *Usecase) AddService(ctx context.Context, domainName string) (entity.Service, error) {
+	svc, err := entity.NewService(uuid.NewString(), domainName)
 	if err != nil {
-		return domain.Service{}, fmt.Errorf("add service: %w", err)
+		return entity.Service{}, fmt.Errorf("add service: %w", err)
 	}
 	return s.repo.AddService(ctx, svc)
 }
@@ -66,17 +66,17 @@ func (s *Usecase) DeleteService(ctx context.Context, id string) error {
 }
 
 // GetServiceByDomain returns a service matching the given domain name.
-func (s *Usecase) GetServiceByDomain(ctx context.Context, domainName string) (domain.Service, error) {
-	return s.repo.GetServiceByDomain(ctx, domain.NormalizeDomainName(domainName))
+func (s *Usecase) GetServiceByDomain(ctx context.Context, domainName string) (entity.Service, error) {
+	return s.repo.GetServiceByDomain(ctx, entity.NormalizeDomainName(domainName))
 }
 
 // GetServiceByID returns a service by its ID.
-func (s *Usecase) GetServiceByID(ctx context.Context, id string) (domain.Service, error) {
+func (s *Usecase) GetServiceByID(ctx context.Context, id string) (entity.Service, error) {
 	return s.repo.GetServiceByID(ctx, id)
 }
 
 // ListServices returns all registered services.
-func (s *Usecase) ListServices(ctx context.Context) ([]domain.Service, error) {
+func (s *Usecase) ListServices(ctx context.Context) ([]entity.Service, error) {
 	return s.repo.ListServices(ctx)
 }
 
@@ -93,10 +93,10 @@ func (s *Usecase) DeactivateService(ctx context.Context, id string) error {
 // ============ Backend management ============
 
 // AddBackend validates the URL and adds a new backend to the service.
-func (s *Usecase) AddBackend(ctx context.Context, serviceID string, backendURL string) (domain.Backend, error) {
-	backend, err := domain.NewBackend(uuid.NewString(), backendURL)
+func (s *Usecase) AddBackend(ctx context.Context, serviceID string, backendURL string) (entity.Backend, error) {
+	backend, err := entity.NewBackend(uuid.NewString(), backendURL)
 	if err != nil {
-		return domain.Backend{}, fmt.Errorf("add backend: %w", err)
+		return entity.Backend{}, fmt.Errorf("add backend: %w", err)
 	}
 	return s.repo.AddBackend(ctx, serviceID, backend)
 }
@@ -107,17 +107,17 @@ func (s *Usecase) DeleteBackend(ctx context.Context, serviceID string, backendID
 }
 
 // GetBackendsByDomain returns all backends associated with the given domain name.
-func (s *Usecase) GetBackendsByDomain(ctx context.Context, domainName string) ([]domain.Backend, error) {
-	return s.repo.GetBackendsByDomain(ctx, domain.NormalizeDomainName(domainName))
+func (s *Usecase) GetBackendsByDomain(ctx context.Context, domainName string) ([]entity.Backend, error) {
+	return s.repo.GetBackendsByDomain(ctx, entity.NormalizeDomainName(domainName))
 }
 
 // GetBackendByID returns a specific backend of the given service.
-func (s *Usecase) GetBackendByID(ctx context.Context, serviceID string, backendID string) (domain.Backend, error) {
+func (s *Usecase) GetBackendByID(ctx context.Context, serviceID string, backendID string) (entity.Backend, error) {
 	return s.repo.GetBackendByID(ctx, serviceID, backendID)
 }
 
 // ListBackends returns all backends belonging to the specified service.
-func (s *Usecase) ListBackends(ctx context.Context, serviceID string) ([]domain.Backend, error) {
+func (s *Usecase) ListBackends(ctx context.Context, serviceID string) ([]entity.Backend, error) {
 	return s.repo.ListBackends(ctx, serviceID)
 }
 
@@ -137,5 +137,5 @@ func (s *Usecase) BackendIsAvailable(ctx context.Context, serviceID string, back
 	if err != nil {
 		return false, fmt.Errorf("check backend status: %w", err)
 	}
-	return s.checker.CheckBackend(ctx, backend.URL), nil
+	return s.checker.CheckBackend(ctx, backend.URL()), nil
 }
